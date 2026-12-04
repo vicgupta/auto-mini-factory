@@ -1,0 +1,1869 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amf — Live Factory Monitor</title>
+<style>
+:root {
+  --bg: #0b0e14;
+  --surface: #121722;
+  --surface-2: #192030;
+  --surface-3: #222b3f;
+  --border: #263044;
+  --border-subtle: #1d2536;
+  --text: #e6edf3;
+  --text-muted: #8b9bb4;
+  --text-dim: #5d6d85;
+  --accent: #38bdf8;
+  --accent-bg: rgba(56, 189, 248, 0.12);
+  --green: #22c55e;
+  --green-bg: rgba(34, 197, 94, 0.14);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245, 158, 11, 0.14);
+  --red: #ef4444;
+  --red-bg: rgba(239, 68, 68, 0.14);
+  --purple: #a855f7;
+  --purple-bg: rgba(168, 85, 247, 0.14);
+  --blue: #3b82f6;
+  --blue-bg: rgba(59, 130, 246, 0.14);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="light"] {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #edf2f7;
+  --border: #d8e0ec;
+  --border-subtle: #e6ecf5;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --accent: #0284c7;
+  --accent-bg: rgba(2, 132, 199, 0.1);
+  --green: #16a34a;
+  --green-bg: rgba(22, 163, 74, 0.12);
+  --amber: #d97706;
+  --amber-bg: rgba(217, 119, 6, 0.12);
+  --red: #dc2626;
+  --red-bg: rgba(220, 38, 38, 0.12);
+  --purple: #7e22ce;
+  --purple-bg: rgba(126, 34, 206, 0.11);
+  --blue: #2563eb;
+  --blue-bg: rgba(37, 99, 235, 0.11);
+  --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre, .mono { font-family: var(--font-mono); }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), var(--blue));
+  color: #fff;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+.brand-title {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.pill-green { background: var(--green-bg); color: var(--green); border-color: rgba(34, 197, 94, 0.35); }
+.pill-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(245, 158, 11, 0.35); }
+.pill-red { background: var(--red-bg); color: var(--red); border-color: rgba(239, 68, 68, 0.35); }
+.pill-blue { background: var(--blue-bg); color: var(--blue); border-color: rgba(59, 130, 246, 0.35); }
+.pill-purple { background: var(--purple-bg); color: var(--purple); border-color: rgba(168, 85, 247, 0.35); }
+.pill-accent { background: var(--accent-bg); color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+.dot-pulse {
+  animation: pulse 1.6s infinite ease-in-out;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.25); }
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--surface-3); border-color: var(--accent); }
+.btn-sm { padding: 3px 8px; font-size: 11.5px; }
+.btn-active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+
+.container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 16px 20px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Active Runner Hero Banner */
+.hero-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hero-banner.active {
+  border-color: rgba(34, 197, 94, 0.45);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.15);
+}
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hero-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 14px;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+}
+.step-item {
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+}
+.step-item.done {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.07);
+}
+.step-item.running {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.step-item.failed {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+}
+.step-label {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.step-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kpi-value {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+}
+.kpi-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Tabs */
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tab-btn.active {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--accent);
+}
+.tab-count {
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* Two-column layouts */
+.split-layout {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .split-layout { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 11px 15px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+.panel-body {
+  padding: 14px 15px;
+}
+
+.list-stack {
+  display: flex;
+  flex-direction: column;
+  max-height: 680px;
+  overflow-y: auto;
+}
+.list-item {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: background 0.12s;
+}
+.list-item:last-child { border-bottom: none; }
+.list-item:hover { background: var(--surface-2); }
+.list-item.selected {
+  background: var(--accent-bg);
+  border-left: 3px solid var(--accent);
+  padding-left: 11px;
+}
+.list-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.list-item-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  word-break: break-all;
+}
+.list-item-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Filter bar */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.input {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  outline: none;
+}
+.input:focus { border-color: var(--accent); }
+
+/* Events Table */
+.events-wrap {
+  max-height: 540px;
+  overflow-y: auto;
+}
+.events-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.events-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  text-align: left;
+  padding: 8px 11px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.events-table td {
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+.events-table tr:hover { background: var(--surface-2); }
+.ev-time {
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+.ev-name {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ev-msg {
+  word-break: break-word;
+}
+.ev-attrs {
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Terminal Viewer */
+.terminal-box {
+  background: #070a0f;
+  color: #d9e2ec;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 14px 16px;
+  height: 580px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.terminal-box.nowrap {
+  white-space: pre;
+  overflow-x: auto;
+}
+.log-block {
+  padding: 4px 8px;
+  margin: 3px 0;
+  border-left: 3px solid var(--border);
+  background: rgba(255,255,255,0.02);
+  border-radius: 0 4px 4px 0;
+}
+.log-block.assistant { border-left-color: var(--accent); }
+.log-block.tool { border-left-color: var(--purple); color: #b9c8dc; }
+.log-block.result { border-left-color: var(--green); }
+.log-block.error { border-left-color: var(--red); color: #fca5a5; }
+.log-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-right: 6px;
+  background: rgba(255,255,255,0.08);
+}
+
+/* Issue Cards & Grid */
+.run-issues-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.issue-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.issue-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.issue-num {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent);
+}
+.issue-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.stage-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.stage-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.stage-chip.passed { border-color: rgba(34, 197, 94, 0.45); color: var(--green); }
+.stage-chip.running { border-color: var(--accent); color: var(--accent); }
+.stage-chip.failed, .stage-chip.blocked { border-color: rgba(239, 68, 68, 0.45); color: var(--red); }
+
+.markdown-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: var(--surface-3);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+  transition: width 0.3s ease;
+}
+
+.empty-state {
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo">amf</span>
+    <span class="brand-title">auto-mini-factory</span>
+    <span class="pill mono" id="versionPill">dev</span>
+    <span class="pill mono" id="repoPill">repository</span>
+    <span class="pill mono" id="branchPill" style="display:none"></span>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" id="runnerPill"><span class="dot"></span> <span>Checking runner...</span></span>
+    <span class="pill pill-green" id="streamPill"><span class="dot dot-pulse"></span> <span id="streamText">LIVE</span></span>
+    <button class="btn btn-sm" id="refreshBtn" title="Refresh state now">Refresh</button>
+    <button class="btn btn-sm" id="themeBtn" title="Toggle dark/light theme">Theme</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Active execution / latest run banner -->
+  <section class="hero-banner" id="heroBanner">
+    <div class="hero-top">
+      <div class="hero-title" id="heroTitle">Loading monitor state...</div>
+      <div class="filter-bar" id="heroActions"></div>
+    </div>
+    <div class="stepper" id="heroStepper"></div>
+  </section>
+
+  <!-- KPI Summary Cards -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label"><span>Runner &amp; Lock</span> <span id="kpiLockBadge" class="pill">IDLE</span></div>
+      <div class="kpi-value" id="kpiRunnerCmd">Idle</div>
+      <div class="kpi-meta" id="kpiRunnerMeta">No active .amf/watch.lock</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label"><span>Issues Observed</span> <span id="kpiTotalIssues" class="mono">0 total</span></div>
+      <div class="kpi-value" id="kpiDoneCount">0 done</div>
+      <div class="kpi-meta" id="kpiIssuesBreakdown"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label"><span>Agent Execution Time</span> <span id="kpiPipelineMode" class="mono"></span></div>
+      <div class="kpi-value" id="kpiAgentTime">0s</div>
+      <div class="kpi-meta" id="kpiAgentStages">No stage runs recorded yet</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label"><span>GitHub &amp; Git Telemetry</span> <span id="kpiRateLimit" class="mono"></span></div>
+      <div class="kpi-value" id="kpiGitHubCalls">0 API calls</div>
+      <div class="kpi-meta" id="kpiSysMeta">0 git commands • 0 warnings/errors</div>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs" role="tablist">
+    <button class="tab-btn active" data-tab="activity">Live Activity &amp; Events <span class="tab-count" id="tabRunsCount">0</span></button>
+    <button class="tab-btn" data-tab="logs">Live Agent Terminal <span class="tab-count" id="tabLogsCount">0</span></button>
+    <button class="tab-btn" data-tab="issues">Issues &amp; Artifacts <span class="tab-count" id="tabIssuesCount">0</span></button>
+    <button class="tab-btn" data-tab="auto">amf auto Plan <span class="tab-count" id="tabAutoCount">0</span></button>
+    <button class="tab-btn" data-tab="pipeline">Pipeline &amp; Checkout</button>
+  </nav>
+
+  <!-- TAB 1: Live Activity & Events -->
+  <section class="tab-pane active" id="pane-activity">
+    <div class="split-layout">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Runs (.amf/runs)</span>
+          <span class="mono" style="font-size:11.5px;color:var(--text-muted)" id="runsSubHeader"></span>
+        </div>
+        <div class="list-stack" id="runsList"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="panel" id="runIssuesPanel">
+          <div class="panel-header">
+            <span id="selectedRunTitle">Run Overview</span>
+            <div class="filter-bar" id="selectedRunBadges"></div>
+          </div>
+          <div class="panel-body" id="selectedRunBody"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span>Event Stream (events.jsonl)</span>
+            <div class="filter-bar">
+              <select class="input" id="eventLevelFilter">
+                <option value="ALL">All levels</option>
+                <option value="INFO">INFO &amp; above</option>
+                <option value="WARN">WARN &amp; ERROR</option>
+                <option value="DEBUG">DEBUG only</option>
+              </select>
+              <input type="search" class="input" id="eventSearch" placeholder="Filter events, #issue, stage...">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+                <input type="checkbox" id="eventAutoScroll" checked> Auto-follow
+              </label>
+            </div>
+          </div>
+          <div class="events-wrap" id="eventsWrap">
+            <table class="events-table">
+              <thead>
+                <tr>
+                  <th style="width:95px">Time</th>
+                  <th style="width:65px">Level</th>
+                  <th style="width:155px">Event</th>
+                  <th style="width:65px">Issue</th>
+                  <th>Message &amp; Attributes</th>
+                </tr>
+              </thead>
+              <tbody id="eventsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Live Agent Terminal (Logs) -->
+  <section class="tab-pane" id="pane-logs">
+    <div class="split-layout">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Agent Logs (.amf/logs)</span>
+          <input type="search" class="input" id="logFileFilter" placeholder="Filter log files..." style="width:130px">
+        </div>
+        <div class="list-stack" id="logFilesList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="mono" id="activeLogName">Select a log file</span>
+            <span class="pill mono" id="activeLogMeta" style="display:none"></span>
+          </div>
+          <div class="filter-bar">
+            <input type="search" class="input" id="logTextSearch" placeholder="Filter lines...">
+            <button class="btn btn-sm btn-active" id="logFormatBtn" title="Format Claude stream-json events">Smart Format</button>
+            <button class="btn btn-sm" id="logWrapBtn" title="Toggle line wrapping">Wrap</button>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+              <input type="checkbox" id="logAutoScroll" checked> Tail
+            </label>
+          </div>
+        </div>
+        <div class="terminal-box" id="terminalOutput">Select a log file on the left to stream live agent output.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Issues & Pipeline Artifacts -->
+  <section class="tab-pane" id="pane-issues">
+    <div class="split-layout">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Issues</span>
+          <div class="filter-bar">
+            <select class="input" id="issueStatusFilter">
+              <option value="ALL">All statuses</option>
+              <option value="in-progress">amf:in-progress</option>
+              <option value="pr-open">amf:pr-open</option>
+              <option value="done">amf:done</option>
+              <option value="failed">amf:failed</option>
+              <option value="ready">amf:ready</option>
+            </select>
+            <input type="search" class="input" id="issueSearchInput" placeholder="Search #N or title..." style="width:130px">
+          </div>
+        </div>
+        <div class="list-stack" id="issuesList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span id="issueInspectorTitle">Issue Inspector</span>
+          <div class="filter-bar" id="issueInspectorActions"></div>
+        </div>
+        <div class="panel-body" id="issueInspectorBody">
+          <div class="empty-state">Select an issue to inspect its runs, linked PRs, pipeline plan.md / eval-K.md artifacts, and logs.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: amf auto Monitor -->
+  <section class="tab-pane" id="pane-auto">
+    <div class="panel">
+      <div class="panel-header">
+        <span>amf auto Saved State (.amf/auto/state.json)</span>
+        <span id="autoStatusBadge" class="pill">No active auto plan</span>
+      </div>
+      <div class="panel-body" id="autoPanelBody"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: Pipeline & Checkout -->
+  <section class="tab-pane" id="pane-pipeline">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;">
+      <div class="panel">
+        <div class="panel-header"><span>Pipeline &amp; Agent Configuration (AGENTS.md / .env)</span></div>
+        <div class="panel-body" id="pipelinePanelBody"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><span>Checkout, Worktrees &amp; Repo Memory</span></div>
+        <div class="panel-body" id="checkoutPanelBody"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  let state = null;
+  let selectedRunId = null;
+  let fullRunEvents = {}; // run_id -> array of events
+  let selectedLogFile = null;
+  let logBuffer = "";
+  let logNextOffset = 0;
+  let logSmartFormat = true;
+  let logWrap = true;
+  let selectedIssueNum = null;
+  let issueDetailCache = {};
+  let expandedEventKeys = new Set();
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtDurationSec(sec) {
+    if (!sec || sec <= 0) return "0s";
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
+  function fmtDurationMS(ms) {
+    if (!ms || ms <= 0) return "0s";
+    if (ms < 1000) return `${ms}ms`;
+    return fmtDurationSec(Math.round(ms / 1000));
+  }
+
+  function fmtBytes(bytes) {
+    if (!bytes || bytes <= 0) return "0 B";
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function fmtTimeShort(iso) {
+    if (!iso) return "-";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function fmtRelative(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const diffSec = Math.round((Date.now() - d.getTime()) / 1000);
+    if (diffSec < 5) return "just now";
+    if (diffSec < 60) return `${diffSec}s ago`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return d.toLocaleDateString();
+  }
+
+  function statusPillClass(st) {
+    const s = (st || "").toLowerCase();
+    if (s.includes("done") || s === "merged" || s === "success" || s === "passed") return "pill-green";
+    if (s.includes("progress") || s === "running" || s === "active") return "pill-accent";
+    if (s.includes("pr-open") || s === "open") return "pill-blue";
+    if (s.includes("ready") || s === "pending" || s === "waiting") return "pill-purple";
+    if (s.includes("fail") || s.includes("block") || s === "error") return "pill-red";
+    if (s.includes("skip") || s === "stale") return "pill-amber";
+    return "";
+  }
+
+  // Tab switching
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
+    });
+  });
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === `pane-${tabName}`));
+  }
+
+  window.openLogInTab = (fileName) => {
+    selectLogFile(fileName);
+    switchTab("logs");
+  };
+
+  window.openIssueInTab = (num) => {
+    selectIssue(num);
+    switchTab("issues");
+  };
+
+  // Theme toggle
+  $("themeBtn").addEventListener("click", () => {
+    const html = document.documentElement;
+    const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    html.setAttribute("data-theme", next);
+  });
+
+  $("refreshBtn").addEventListener("click", () => fetchState());
+
+  // Event filters
+  $("eventLevelFilter").addEventListener("change", () => renderSelectedRunEvents());
+  $("eventSearch").addEventListener("input", () => renderSelectedRunEvents());
+  $("logFileFilter").addEventListener("input", () => renderLogFilesList());
+  $("logTextSearch").addEventListener("input", () => renderLogTerminal());
+  $("issueStatusFilter").addEventListener("change", () => renderIssuesList());
+  $("issueSearchInput").addEventListener("input", () => renderIssuesList());
+
+  $("logFormatBtn").addEventListener("click", () => {
+    logSmartFormat = !logSmartFormat;
+    $("logFormatBtn").classList.toggle("btn-active", logSmartFormat);
+    renderLogTerminal();
+  });
+
+  $("logWrapBtn").addEventListener("click", () => {
+    logWrap = !logWrap;
+    $("logWrapBtn").classList.toggle("btn-active", logWrap);
+    $("terminalOutput").classList.toggle("nowrap", !logWrap);
+  });
+
+  async function fetchState() {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      applyState(data);
+    } catch (e) {
+      // ignore transient errors
+    }
+  }
+
+  async function fetchFullRun(runId) {
+    if (!runId) return;
+    try {
+      const res = await fetch(`/api/runs?id=${encodeURIComponent(runId)}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data.events)) {
+        fullRunEvents[runId] = data.events;
+        if (selectedRunId === runId) {
+          renderSelectedRunEvents();
+        }
+      }
+    } catch (e) {}
+  }
+
+  function applyState(data) {
+    state = data;
+    $("versionPill").textContent = data.version || "dev";
+    if (data.repo) {
+      $("repoPill").innerHTML = data.repo_url
+        ? `<a href="${esc(data.repo_url)}" target="_blank" rel="noopener">${esc(data.repo)}</a>`
+        : esc(data.repo);
+    } else {
+      $("repoPill").textContent = data.root || "local checkout";
+    }
+    if (data.branch) {
+      $("branchPill").style.display = "inline-flex";
+      $("branchPill").textContent = `branch: ${data.branch}`;
+    } else {
+      $("branchPill").style.display = "none";
+    }
+
+    // Runner lock pill & KPI
+    const lock = data.lock || {};
+    const runnerPill = $("runnerPill");
+    const kpiLockBadge = $("kpiLockBadge");
+    if (lock.active) {
+      runnerPill.className = "pill pill-green";
+      runnerPill.innerHTML = `<span class="dot dot-pulse"></span> <span>ACTIVE: amf ${esc(lock.command || "run")} (PID ${lock.pid}) • ${fmtDurationSec(lock.elapsed_sec)}</span>`;
+      kpiLockBadge.className = "pill pill-green";
+      kpiLockBadge.textContent = "RUNNING";
+      $("kpiRunnerCmd").textContent = `amf ${lock.command || "run"}`;
+      $("kpiRunnerMeta").textContent = `PID ${lock.pid} on ${lock.host || "localhost"} • up ${fmtDurationSec(lock.elapsed_sec)}`;
+    } else if (lock.held && lock.stale) {
+      runnerPill.className = "pill pill-amber";
+      runnerPill.innerHTML = `<span class="dot"></span> <span>STALE LOCK (${esc(lock.command || "amf")} PID ${lock.pid})</span>`;
+      kpiLockBadge.className = "pill pill-amber";
+      kpiLockBadge.textContent = "STALE";
+      $("kpiRunnerCmd").textContent = `Stale (${lock.command || "amf"})`;
+      $("kpiRunnerMeta").textContent = `PID ${lock.pid} on ${lock.host || "localhost"}`;
+    } else {
+      runnerPill.className = "pill";
+      runnerPill.innerHTML = `<span class="dot"></span> <span>IDLE</span>`;
+      kpiLockBadge.className = "pill";
+      kpiLockBadge.textContent = "IDLE";
+      $("kpiRunnerCmd").textContent = "Idle";
+      const wtCount = (data.worktrees || []).length;
+      $("kpiRunnerMeta").textContent = wtCount > 0 ? `${wtCount} worktree(s) in .amf/worktrees` : "No active .amf/watch.lock";
+    }
+
+    // Tab counts
+    const runs = data.runs || [];
+    const logs = data.logs || [];
+    const issues = data.issues || [];
+    const autoIssues = data.auto && data.auto.issues ? data.auto.issues : [];
+    $("tabRunsCount").textContent = runs.length;
+    $("tabLogsCount").textContent = logs.length;
+    $("tabIssuesCount").textContent = issues.length;
+    $("tabAutoCount").textContent = autoIssues.length;
+
+    // Select default run if none selected
+    if (!selectedRunId && runs.length > 0) {
+      selectedRunId = runs[0].run_id;
+    } else if (selectedRunId && !runs.some(r => r.run_id === selectedRunId) && runs.length > 0) {
+      selectedRunId = runs[0].run_id;
+    }
+
+    // Fetch full events for active or selected run
+    if (selectedRunId) {
+      const selRun = runs.find(r => r.run_id === selectedRunId);
+      if (selRun && (!fullRunEvents[selectedRunId] || selRun.active || fullRunEvents[selectedRunId].length !== selRun.event_count)) {
+        fetchFullRun(selectedRunId);
+      }
+    }
+
+    renderHeroBanner(data);
+    renderKPIs(data);
+    renderRunsList();
+    renderSelectedRun();
+    renderLogFilesList();
+    renderIssuesList();
+    renderAutoPanel();
+    renderPipelineAndCheckout();
+
+    // Auto-select latest log if none selected
+    if (!selectedLogFile && logs.length > 0) {
+      selectLogFile(logs[0].name);
+    } else if (selectedLogFile) {
+      pollSelectedLog();
+    }
+
+    // Auto-select first issue if none selected
+    if (selectedIssueNum === null && issues.length > 0) {
+      selectIssue(issues[0].number);
+    } else if (selectedIssueNum !== null) {
+      refreshSelectedIssueIfActive();
+    }
+  }
+
+  function renderHeroBanner(data) {
+    const banner = $("heroBanner");
+    const runs = data.runs || [];
+    const activeRun = runs.find(r => r.active) || runs[0];
+    const lock = data.lock || {};
+
+    if (!activeRun && !lock.active) {
+      banner.classList.remove("active");
+      $("heroTitle").innerHTML = `<span class="pill">Standby</span> <span>Waiting for <code>amf run</code>, <code>amf watch</code> or <code>amf auto</code> activity in <code class="mono">${esc(data.root)}</code></span>`;
+      $("heroActions").innerHTML = "";
+      $("heroStepper").innerHTML = "";
+      return;
+    }
+
+    const isLive = Boolean((activeRun && activeRun.active) || lock.active);
+    banner.classList.toggle("active", isLive);
+
+    const run = activeRun || {};
+    const curIssueNum = run.current_issue || (run.issues && run.issues.length > 0 ? run.issues[run.issues.length - 1].number : 0);
+    const curIssue = (run.issues || []).find(i => i.number === curIssueNum) || (run.issues && run.issues[run.issues.length - 1]);
+
+    const badge = isLive
+      ? `<span class="pill pill-green"><span class="dot dot-pulse"></span> LIVE RUN</span>`
+      : `<span class="pill">LATEST RUN</span>`;
+
+    let titleHTML = `${badge} <span class="mono">${esc(run.run_id || lock.command || "")}</span>`;
+    if (curIssue) {
+      titleHTML += ` <span>• Issue <strong class="mono">#${curIssue.number}</strong> ${esc(curIssue.title || "")}</span>`;
+      titleHTML += ` <span class="pill ${statusPillClass(curIssue.status)}">${esc(curIssue.status)}</span>`;
+    }
+    if (run.current_agent || (curIssue && curIssue.agent)) {
+      const ag = run.current_agent || curIssue.agent;
+      const md = run.current_model || curIssue.model;
+      titleHTML += ` <span class="pill pill-purple mono">${esc(ag)}${md ? " (" + esc(md) + ")" : ""}</span>`;
+    }
+    $("heroTitle").innerHTML = titleHTML;
+
+    // Quick action buttons
+    let actionsHTML = "";
+    if (curIssue) {
+      actionsHTML += `<button class="btn btn-sm" onclick="openIssueInTab(${curIssue.number})">Inspect #${curIssue.number}</button>`;
+      const matchingLog = (data.logs || []).find(l => l.issue === curIssue.number);
+      if (matchingLog) {
+        actionsHTML += `<button class="btn btn-sm btn-active" onclick="openLogInTab('${esc(matchingLog.name)}')">Tail Log (${esc(matchingLog.name)})</button>`;
+      }
+      if (curIssue.pr_url) {
+        actionsHTML += `<a class="btn btn-sm" href="${esc(curIssue.pr_url)}" target="_blank" rel="noopener">PR #${curIssue.pr}</a>`;
+      }
+    }
+    $("heroActions").innerHTML = actionsHTML;
+
+    // Build stepper for the issue
+    const hasPipeline = data.pipeline && data.pipeline.declared;
+    const stepDefs = hasPipeline
+      ? [
+          { key: "claim", label: "1. Claim & Worktree" },
+          { key: "plan", label: "2. Plan Stage" },
+          { key: "code", label: "3. Code Stage" },
+          { key: "eval", label: "4. Eval Stage" },
+          { key: "review", label: "5. Review Gate" },
+          { key: "pr", label: "6. Push & PR" },
+        ]
+      : [
+          { key: "claim", label: "1. Claim & Worktree" },
+          { key: "agent", label: "2. Agent Run" },
+          { key: "review", label: "3. Review Gate" },
+          { key: "pr", label: "4. Push & PR" },
+        ];
+
+    if (!curIssue) {
+      $("heroStepper").innerHTML = "";
+      return;
+    }
+
+    const stages = curIssue.stages || [];
+    const curStage = (curIssue.stage || "").toLowerCase();
+    const issueStatus = (curIssue.status || "").toLowerCase();
+
+    const stepCards = stepDefs.map(def => {
+      let stateClass = "";
+      let statusText = "pending";
+      let subText = "-";
+
+      if (def.key === "claim") {
+        if (curStage || stages.length > 0 || issueStatus !== "ready") {
+          stateClass = "done";
+          statusText = "ready";
+          subText = `amf/issue-${curIssue.number}`;
+        }
+      } else if (def.key === "plan") {
+        const s = stages.find(x => x.stage === "plan");
+        if (s) {
+          stateClass = s.status === "running" ? "running" : (s.status === "passed" ? "done" : "failed");
+          statusText = s.status;
+          subText = `${s.agent || ""}${s.duration_ms ? " • " + fmtDurationMS(s.duration_ms) : ""}`;
+        } else if (! (data.pipeline.stages || []).some(x => x.name === "plan")) {
+          statusText = "n/a";
+        }
+      } else if (def.key === "code" || def.key === "agent") {
+        const codeStages = stages.filter(x => x.stage.startsWith("code") || x.stage === "agent run");
+        const last = codeStages[codeStages.length - 1];
+        if (last) {
+          stateClass = last.status === "running" ? "running" : (last.status === "passed" ? "done" : "failed");
+          statusText = codeStages.length > 1 ? `${last.stage} (${last.status})` : last.status;
+          subText = `${last.agent || ""}${last.duration_ms ? " • " + fmtDurationMS(last.duration_ms) : ""}`;
+        }
+      } else if (def.key === "eval") {
+        const evalStages = stages.filter(x => x.stage.startsWith("eval"));
+        const last = evalStages[evalStages.length - 1];
+        if (last) {
+          stateClass = last.status === "running" ? "running" : (last.status === "passed" ? "done" : "failed");
+          statusText = last.verdict || last.status;
+          subText = `${last.stage}${last.duration_ms ? " • " + fmtDurationMS(last.duration_ms) : ""}`;
+        } else if (! (data.pipeline.stages || []).some(x => x.name === "eval")) {
+          statusText = "n/a";
+        }
+      } else if (def.key === "review") {
+        const rev = stages.find(x => x.stage === "review");
+        if (rev) {
+          stateClass = rev.status === "running" ? "running" : (rev.status === "passed" ? "done" : "failed");
+          statusText = rev.verdict || rev.status;
+          subText = rev.agent || "review gate";
+        } else if (!data.pipeline.review_gate) {
+          statusText = "off";
+        }
+      } else if (def.key === "pr") {
+        if (curIssue.pr > 0 || issueStatus === "pr-open" || issueStatus === "done") {
+          stateClass = "done";
+          statusText = issueStatus === "done" ? "merged" : `PR #${curIssue.pr}`;
+          subText = curIssue.commit ? curIssue.commit.slice(0, 7) : `PR #${curIssue.pr}`;
+        } else if (curStage === "push" || curStage === "pr" || curStage === "merging") {
+          stateClass = "running";
+          statusText = curStage;
+        }
+      }
+
+      return `<div class="step-item ${stateClass}">
+        <div class="step-label"><span>${esc(def.label)}</span> <span class="mono">${esc(statusText)}</span></div>
+        <div class="step-sub">${esc(subText)}</div>
+      </div>`;
+    });
+
+    $("heroStepper").innerHTML = stepCards.join("");
+  }
+
+  function renderKPIs(data) {
+    const issues = data.issues || [];
+    let done = 0, prOpen = 0, inProg = 0, failed = 0, ready = 0;
+    issues.forEach(is => {
+      const s = (is.amf_status || "").toLowerCase();
+      if (s.includes("done") || is.pr_merged) done++;
+      else if (s.includes("pr-open")) prOpen++;
+      else if (s.includes("in-progress")) inProg++;
+      else if (s.includes("failed")) failed++;
+      else if (s.includes("ready")) ready++;
+    });
+
+    $("kpiTotalIssues").textContent = `${issues.length} tracked`;
+    $("kpiDoneCount").textContent = `${done} done / ${prOpen} PR open`;
+    $("kpiIssuesBreakdown").innerHTML = `
+      <span class="pill pill-accent">${inProg} in-progress</span>
+      <span class="pill pill-purple">${ready} ready</span>
+      <span class="pill pill-red">${failed} failed</span>
+    `;
+
+    // Aggregate telemetry from selected or latest run (and total across runs)
+    const runs = data.runs || [];
+    const selRun = runs.find(r => r.run_id === selectedRunId) || runs[0];
+    let totalAgentMS = 0;
+    const stageTotals = {};
+    let ghCalls = 0, gitCalls = 0, errCount = 0;
+    let lowestRL = null;
+
+    if (selRun && selRun.summary) {
+      const sum = selRun.summary;
+      ghCalls = sum.github_calls || 0;
+      gitCalls = sum.git_calls || 0;
+      errCount = sum.errors || 0;
+      if (sum.ratelimit_lowest !== null && sum.ratelimit_lowest !== undefined) {
+        lowestRL = sum.ratelimit_lowest;
+      }
+      if (sum.agent_ms) {
+        Object.entries(sum.agent_ms).forEach(([k, v]) => {
+          totalAgentMS += v;
+          stageTotals[k] = (stageTotals[k] || 0) + v;
+        });
+      }
+    }
+
+    $("kpiPipelineMode").textContent = data.pipeline && data.pipeline.declared ? "pipeline" : (data.pipeline ? data.pipeline.primary_agent : "");
+    $("kpiAgentTime").textContent = fmtDurationMS(totalAgentMS);
+    const stageParts = Object.entries(stageTotals).map(([k, v]) => `${k}: ${fmtDurationMS(v)}`);
+    $("kpiAgentStages").textContent = stageParts.length > 0 ? stageParts.join(" • ") : "No completed agent stages in selected run";
+
+    $("kpiGitHubCalls").textContent = `${ghCalls} GitHub calls`;
+    $("kpiRateLimit").textContent = lowestRL !== null ? `rate-limit: ${lowestRL}` : "";
+    $("kpiSysMeta").textContent = `${gitCalls} git execs • ${errCount} warn/error event(s)`;
+  }
+
+  function renderRunsList() {
+    const runs = (state && state.runs) || [];
+    $("runsSubHeader").textContent = `${runs.length} run(s)`;
+    if (runs.length === 0) {
+      $("runsList").innerHTML = `<div class="empty-state">No runs found in <code>.amf/runs/</code> yet.</div>`;
+      return;
+    }
+    $("runsList").innerHTML = runs.map(r => {
+      const isSel = r.run_id === selectedRunId;
+      const sum = r.summary || { issues: {} };
+      const iss = sum.issues || {};
+      const statusBadge = r.active
+        ? `<span class="pill pill-green"><span class="dot dot-pulse"></span> ACTIVE</span>`
+        : `<span class="pill">${esc(r.command || "run")}</span>`;
+      return `<div class="list-item ${isSel ? "selected" : ""}" data-run-id="${esc(r.run_id)}">
+        <div class="list-item-top">
+          <span class="list-item-title mono">${esc(r.run_id)}</span>
+          ${statusBadge}
+        </div>
+        <div class="list-item-sub">
+          <span class="pill pill-green">${iss.done || 0} done</span>
+          <span class="pill pill-red">${iss.failed || 0} failed</span>
+          <span class="pill">${iss.skipped || 0} skipped</span>
+          <span>• ${r.event_count || 0} events</span>
+        </div>
+      </div>`;
+    }).join("");
+
+    $("runsList").querySelectorAll(".list-item").forEach(el => {
+      el.addEventListener("click", () => {
+        selectedRunId = el.dataset.runId;
+        renderRunsList();
+        renderSelectedRun();
+        renderKPIs(state);
+        fetchFullRun(selectedRunId);
+      });
+    });
+  }
+
+  function renderSelectedRun() {
+    const runs = (state && state.runs) || [];
+    const run = runs.find(r => r.run_id === selectedRunId) || runs[0];
+    if (!run) {
+      $("selectedRunTitle").textContent = "Run Overview";
+      $("selectedRunBadges").innerHTML = "";
+      $("selectedRunBody").innerHTML = `<div class="empty-state">When <code>amf run</code>, <code>amf watch</code> or <code>amf auto</code> starts, live run progress and events will appear here automatically.</div>`;
+      $("eventsTableBody").innerHTML = "";
+      return;
+    }
+
+    $("selectedRunTitle").innerHTML = `Run <code class="mono">${esc(run.run_id)}</code>`;
+    $("selectedRunBadges").innerHTML = `
+      <span class="pill mono">cmd: ${esc(run.command || "run")}</span>
+      <span class="pill mono">started: ${esc(fmtTimeShort(run.started_at))}</span>
+      <span class="pill mono">${run.event_count || 0} events</span>
+    `;
+
+    const rIssues = run.issues || [];
+    if (rIssues.length === 0) {
+      $("selectedRunBody").innerHTML = `<div style="color:var(--text-muted);font-size:12.5px">No issues picked up in this run yet.</div>`;
+    } else {
+      $("selectedRunBody").innerHTML = `<div class="run-issues-grid">${rIssues.map(is => {
+        const stagesHTML = (is.stages || []).map(st => {
+          const label = st.verdict ? `${st.stage}: ${st.verdict}` : `${st.stage}${st.duration_ms ? " (" + fmtDurationMS(st.duration_ms) + ")" : ""}`;
+          return `<span class="stage-chip ${esc(st.status)}">${esc(label)}</span>`;
+        }).join("");
+        const prHTML = is.pr > 0
+          ? `<a href="${esc(is.pr_url || "#")}" target="_blank" rel="noopener" class="pill pill-blue mono">PR #${is.pr}</a>`
+          : "";
+        return `<div class="issue-card">
+          <div class="issue-card-top">
+            <span class="issue-num">#${is.number}</span>
+            <div style="display:flex;gap:5px;align-items:center">
+              ${prHTML}
+              <span class="pill ${statusPillClass(is.status)}">${esc(is.status)}</span>
+            </div>
+          </div>
+          <div class="issue-title">${esc(is.title || "Issue #" + is.number)}</div>
+          ${stagesHTML ? `<div class="stage-chips">${stagesHTML}</div>` : ""}
+          ${is.error ? `<div style="color:var(--red);font-size:11.5px;font-family:var(--font-mono)">${esc(is.error)}</div>` : ""}
+          <div style="display:flex;gap:6px;margin-top:2px">
+            <button class="btn btn-sm" onclick="openIssueInTab(${is.number})">Artifacts &amp; History</button>
+          </div>
+        </div>`;
+      }).join("")}</div>`;
+    }
+
+    renderSelectedRunEvents();
+  }
+
+  function renderSelectedRunEvents() {
+    const runs = (state && state.runs) || [];
+    const run = runs.find(r => r.run_id === selectedRunId) || runs[0];
+    if (!run) {
+      $("eventsTableBody").innerHTML = "";
+      return;
+    }
+    const events = fullRunEvents[run.run_id] || run.recent_events || [];
+    const levelFilter = $("eventLevelFilter").value;
+    const q = ($("eventSearch").value || "").trim().toLowerCase();
+
+    const filtered = events.filter(ev => {
+      const lvl = (ev.level || "INFO").toUpperCase();
+      if (levelFilter === "INFO" && lvl === "DEBUG") return false;
+      if (levelFilter === "WARN" && lvl !== "WARN" && lvl !== "ERROR") return false;
+      if (levelFilter === "DEBUG" && lvl !== "DEBUG") return false;
+      if (q) {
+        const hay = `${ev.event || ""} ${ev.msg || ""} ${ev.issue ? "#" + ev.issue : ""} ${JSON.stringify(ev.attrs || {})}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      $("eventsTableBody").innerHTML = `<tr><td colspan="5" class="empty-state">No matching events.</td></tr>`;
+      return;
+    }
+
+    $("eventsTableBody").innerHTML = filtered.map(ev => {
+      const lvl = (ev.level || "INFO").toUpperCase();
+      let lvlClass = "";
+      if (lvl === "WARN") lvlClass = "pill-amber";
+      else if (lvl === "ERROR") lvlClass = "pill-red";
+      else if (lvl === "INFO") lvlClass = "pill-blue";
+      const key = `${run.run_id}:${ev.index}`;
+      const hasAttrs = ev.attrs && Object.keys(ev.attrs).length > 0;
+      const isExpanded = expandedEventKeys.has(key);
+      return `<tr data-ev-key="${esc(key)}" style="${hasAttrs ? "cursor:pointer" : ""}">
+        <td class="ev-time">${esc(fmtTimeShort(ev.time))}</td>
+        <td><span class="pill ${lvlClass}" style="padding:1px 6px;font-size:10.5px">${esc(lvl)}</span></td>
+        <td class="ev-name">${esc(ev.event || "-")}</td>
+        <td class="mono">${ev.issue ? `<a href="#" onclick="event.preventDefault();openIssueInTab(${ev.issue})">#${ev.issue}</a>` : "-"}</td>
+        <td class="ev-msg">
+          <div>${esc(ev.msg || "")} ${hasAttrs ? `<span style="color:var(--text-dim);font-size:11px;font-family:var(--font-mono)">[${isExpanded ? "hide" : "attrs"}]</span>` : ""}</div>
+          ${hasAttrs && isExpanded ? `<div class="ev-attrs">${esc(JSON.stringify(ev.attrs, null, 2))}</div>` : ""}
+        </td>
+      </tr>`;
+    }).join("");
+
+    $("eventsTableBody").querySelectorAll("tr[data-ev-key]").forEach(row => {
+      row.addEventListener("click", (e) => {
+        if (e.target.tagName === "A") return;
+        const k = row.dataset.evKey;
+        if (expandedEventKeys.has(k)) expandedEventKeys.delete(k);
+        else expandedEventKeys.add(k);
+        renderSelectedRunEvents();
+      });
+    });
+
+    if ($("eventAutoScroll").checked) {
+      const wrap = $("eventsWrap");
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+  }
+
+  // LOGS TAB
+  function renderLogFilesList() {
+    const logs = (state && state.logs) || [];
+    const q = ($("logFileFilter").value || "").trim().toLowerCase();
+    const filtered = logs.filter(l => !q || l.name.toLowerCase().includes(q) || (l.issue && (`#${l.issue}`).includes(q)));
+
+    if (filtered.length === 0) {
+      $("logFilesList").innerHTML = `<div class="empty-state">No log files in <code>.amf/logs/</code>.</div>`;
+      return;
+    }
+
+    $("logFilesList").innerHTML = filtered.map(l => {
+      const isSel = l.name === selectedLogFile;
+      return `<div class="list-item ${isSel ? "selected" : ""}" data-log="${esc(l.name)}">
+        <div class="list-item-top">
+          <span class="list-item-title mono">${esc(l.name)}</span>
+          ${l.active ? `<span class="pill pill-green"><span class="dot dot-pulse"></span> ACTIVE</span>` : `<span class="mono" style="font-size:11px;color:var(--text-dim)">${fmtBytes(l.size)}</span>`}
+        </div>
+        <div class="list-item-sub">
+          ${l.issue ? `<span class="pill mono">#${l.issue}</span>` : ""}
+          ${l.stage ? `<span class="pill mono">${esc(l.stage)}</span>` : ""}
+          <span>${esc(fmtRelative(l.updated_at))}</span>
+        </div>
+      </div>`;
+    }).join("");
+
+    $("logFilesList").querySelectorAll(".list-item").forEach(el => {
+      el.addEventListener("click", () => selectLogFile(el.dataset.log));
+    });
+  }
+
+  function selectLogFile(name) {
+    if (selectedLogFile !== name) {
+      selectedLogFile = name;
+      logBuffer = "";
+      logNextOffset = 0;
+    }
+    renderLogFilesList();
+    pollSelectedLog();
+  }
+
+  async function pollSelectedLog() {
+    if (!selectedLogFile) return;
+    try {
+      const res = await fetch(`/api/logs?file=${encodeURIComponent(selectedLogFile)}&offset=${logNextOffset}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      $("activeLogName").textContent = data.file;
+      $("activeLogMeta").style.display = "inline-flex";
+      $("activeLogMeta").textContent = `${fmtBytes(data.size)} • updated ${fmtRelative(data.updated_at)}`;
+
+      if (data.offset === 0) {
+        logBuffer = data.content || "";
+      } else if (data.content) {
+        logBuffer += data.content;
+      }
+      logNextOffset = data.next_offset || data.size || 0;
+      if (data.content || data.offset === 0) {
+        renderLogTerminal();
+      }
+    } catch (e) {}
+  }
+
+  function formatStreamJSONLine(line) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
+      return esc(line);
+    }
+    try {
+      const obj = JSON.parse(trimmed);
+      if (obj.type === "assistant" && obj.message && Array.isArray(obj.message.content)) {
+        const parts = obj.message.content.map(c => {
+          if (c.type === "text") return `<div class="log-block assistant"><span class="log-tag">assistant</span>${esc(c.text)}</div>`;
+          if (c.type === "tool_use") return `<div class="log-block tool"><span class="log-tag">tool:${esc(c.name)}</span>${esc(JSON.stringify(c.input || {}))}</div>`;
+          return esc(JSON.stringify(c));
+        });
+        return parts.join("");
+      }
+      if (obj.type === "result") {
+        const cls = obj.is_error ? "error" : "result";
+        return `<div class="log-block ${cls}"><span class="log-tag">result</span>${esc(obj.result || JSON.stringify(obj))}</div>`;
+      }
+      if (obj.type === "system") {
+        return `<div class="log-block"><span class="log-tag">system</span>${esc(obj.subtype || "")} ${esc(obj.model || "")}</div>`;
+      }
+    } catch (e) {}
+    return esc(line);
+  }
+
+  function renderLogTerminal() {
+    const box = $("terminalOutput");
+    if (!selectedLogFile) {
+      box.textContent = "Select a log file on the left to stream live agent output.";
+      return;
+    }
+    const q = ($("logTextSearch").value || "").trim().toLowerCase();
+    const lines = (logBuffer || "").split("\n");
+    const filtered = q ? lines.filter(l => l.toLowerCase().includes(q)) : lines;
+
+    if (filtered.length === 0 || (filtered.length === 1 && filtered[0] === "")) {
+      box.innerHTML = `<span style="color:var(--text-dim)">(log file is empty or no lines match filter)</span>`;
+      return;
+    }
+
+    if (logSmartFormat) {
+      box.innerHTML = filtered.map(formatStreamJSONLine).join("\n");
+    } else {
+      box.textContent = filtered.join("\n");
+    }
+
+    if ($("logAutoScroll").checked) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  // ISSUES & ARTIFACTS TAB
+  function renderIssuesList() {
+    const issues = (state && state.issues) || [];
+    const statusFilter = $("issueStatusFilter").value;
+    const q = ($("issueSearchInput").value || "").trim().toLowerCase();
+
+    const filtered = issues.filter(is => {
+      if (statusFilter !== "ALL" && !(is.amf_status || "").toLowerCase().includes(statusFilter)) {
+        return false;
+      }
+      if (q) {
+        const hay = `#${is.number} ${is.title || ""} ${is.author || ""} ${(is.labels || []).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      $("issuesList").innerHTML = `<div class="empty-state">No matching issues recorded yet.</div>`;
+      return;
+    }
+
+    $("issuesList").innerHTML = filtered.map(is => {
+      const isSel = is.number === selectedIssueNum;
+      return `<div class="list-item ${isSel ? "selected" : ""}" data-issue="${is.number}">
+        <div class="list-item-top">
+          <span class="list-item-title"><span class="mono" style="color:var(--accent)">#${is.number}</span> ${esc(is.title || "Issue #" + is.number)}</span>
+          <span class="pill ${statusPillClass(is.amf_status)}">${esc(is.amf_status || is.state || "open")}</span>
+        </div>
+        <div class="list-item-sub">
+          ${is.pr_number ? `<span class="pill pill-blue mono">PR #${is.pr_number}</span>` : ""}
+          ${is.has_plan ? `<span class="pill mono">plan.md</span>` : ""}
+          ${is.eval_count ? `<span class="pill mono">eval ×${is.eval_count}</span>` : ""}
+          ${(is.log_files || []).length > 0 ? `<span class="pill mono">${is.log_files.length} log(s)</span>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+
+    $("issuesList").querySelectorAll(".list-item").forEach(el => {
+      el.addEventListener("click", () => selectIssue(Number(el.dataset.issue)));
+    });
+  }
+
+  async function selectIssue(num) {
+    selectedIssueNum = num;
+    renderIssuesList();
+    await fetchIssueDetail(num);
+  }
+
+  async function refreshSelectedIssueIfActive() {
+    if (selectedIssueNum === null) return;
+    await fetchIssueDetail(selectedIssueNum);
+  }
+
+  async function fetchIssueDetail(num) {
+    try {
+      const res = await fetch(`/api/issues?number=${num}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const detail = await res.json();
+      issueDetailCache[num] = detail;
+      if (selectedIssueNum === num) {
+        renderIssueInspector(detail);
+      }
+    } catch (e) {}
+  }
+
+  function renderIssueInspector(d) {
+    if (!d) return;
+    const is = d.issue || {};
+    $("issueInspectorTitle").innerHTML = `<span class="mono">#${d.number}</span> ${esc(is.title || "Issue #" + d.number)}`;
+
+    let actions = "";
+    if (is.url) {
+      actions += `<a class="btn btn-sm" href="${esc(is.url)}" target="_blank" rel="noopener">View on GitHub</a>`;
+    }
+    if (d.logs && d.logs.length > 0) {
+      actions += `<button class="btn btn-sm btn-active" onclick="openLogInTab('${esc(d.logs[0].name)}')">Open Log (${esc(d.logs[0].name)})</button>`;
+    }
+    $("issueInspectorActions").innerHTML = actions;
+
+    let html = `<div style="display:flex;flex-direction:column;gap:14px;">`;
+
+    // Status & metadata row
+    html += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span class="pill ${statusPillClass(is.amf_status)}">${esc(is.amf_status || is.state || "open")}</span>
+      ${is.author ? `<span class="pill mono">author: ${esc(is.author)}</span>` : ""}
+      ${(is.labels || []).map(l => `<span class="pill mono">${esc(l)}</span>`).join("")}
+    </div>`;
+
+    if (is.body) {
+      html += `<div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:12px;color:var(--text-muted);text-transform:uppercase;">Issue Description</div>
+        <div class="markdown-box">${esc(is.body)}</div>
+      </div>`;
+    }
+
+    // Linked PRs
+    const prs = d.pull_requests || [];
+    if (prs.length > 0) {
+      html += `<div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:12px;color:var(--text-muted);text-transform:uppercase;">Linked Pull Requests (${prs.length})</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          ${prs.map(pr => `<div class="issue-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
+            <div>
+              <span class="mono" style="font-weight:700;color:var(--accent)">PR #${pr.number}</span>
+              <span style="margin-left:8px;font-weight:600">${esc(pr.title || "")}</span>
+              ${pr.head_branch ? `<span class="pill mono" style="margin-left:6px">${esc(pr.head_branch)}</span>` : ""}
+            </div>
+            <span class="pill ${statusPillClass(pr.merged ? "merged" : pr.state)}">${pr.merged ? "merged" : esc(pr.state || "open")}</span>
+          </div>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    // Pipeline artifacts: plan.md & eval-K.md
+    if (d.plan) {
+      html += `<div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:12px;color:var(--text-muted);text-transform:uppercase;">Pipeline Plan (.amf/runs/issue-${d.number}/plan.md)</div>
+        <div class="markdown-box">${esc(d.plan)}</div>
+      </div>`;
+    }
+    if (d.evals && d.evals.length > 0) {
+      d.evals.forEach(ev => {
+        html += `<div>
+          <div style="font-weight:600;margin-bottom:6px;font-size:12px;color:var(--text-muted);text-transform:uppercase;">Pipeline Evaluation Round ${ev.round} (${esc(ev.name)})</div>
+          <div class="markdown-box">${esc(ev.content)}</div>
+        </div>`;
+      });
+    }
+
+    // Agent Logs for this issue
+    if (d.logs && d.logs.length > 0) {
+      html += `<div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:12px;color:var(--text-muted);text-transform:uppercase;">Agent Log Files (${d.logs.length})</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${d.logs.map(l => `<button class="btn btn-sm mono" onclick="openLogInTab('${esc(l.name)}')">${esc(l.name)} (${fmtBytes(l.size)})</button>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    // Recorded Memory Runs
+    const memRuns = d.runs || [];
+    if (memRuns.length > 0) {
+      html += `<div>
+        <div style="font-weight:600;margin-bottom:6px;font-size:12px;color:var(--text-muted);text-transform:uppercase;">Recorded Runs in Repo Memory (${memRuns.length})</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${memRuns.map(r => `<div class="issue-card">
+            <div class="issue-card-top">
+              <span class="mono" style="font-weight:600">${esc(r.id)} (${esc(r.command)})</span>
+              <span class="pill ${statusPillClass(r.outcome)}">${esc(r.outcome)}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted)">
+              Started: ${esc(r.started_at)} ${r.finished_at ? " • Finished: " + esc(r.finished_at) : ""}
+              ${(r.agents || []).length ? " • Agents: " + esc(r.agents.join(", ")) : ""}
+              ${r.pr ? " • PR #" + r.pr : ""}
+            </div>
+            ${r.error ? `<div style="color:var(--red);font-family:var(--font-mono);font-size:11.5px">${esc(r.error)}</div>` : ""}
+            ${r.summary ? `<div class="markdown-box" style="max-height:180px">${esc(r.summary)}</div>` : ""}
+          </div>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    html += `</div>`;
+    $("issueInspectorBody").innerHTML = html;
+  }
+
+  // AMF AUTO TAB
+  function renderAutoPanel() {
+    const auto = state && state.auto;
+    const badge = $("autoStatusBadge");
+    const body = $("autoPanelBody");
+    if (!auto) {
+      badge.className = "pill";
+      badge.textContent = "No active auto plan";
+      body.innerHTML = `<div class="empty-state">No saved <code>.amf/auto/state.json</code> found. Start a multi-issue plan with <code>amf auto "your sentence"</code>.</div>`;
+      return;
+    }
+    if (auto.error) {
+      badge.className = "pill pill-red";
+      badge.textContent = "State error";
+      body.innerHTML = `<div style="color:var(--red);font-family:var(--font-mono)">${esc(auto.error)}</div>`;
+      return;
+    }
+
+    const total = (auto.issues || []).length;
+    const merged = auto.merged_count || 0;
+    const pct = total > 0 ? Math.round((merged / total) * 100) : 0;
+
+    if (auto.checkpoint_due) {
+      badge.className = "pill pill-amber";
+      badge.textContent = "PAUSED AT CHECKPOINT";
+    } else if (merged === total && total > 0) {
+      badge.className = "pill pill-green";
+      badge.textContent = "COMPLETED";
+    } else {
+      badge.className = "pill pill-accent";
+      badge.textContent = `IN PROGRESS (${merged}/${total} merged)`;
+    }
+
+    let html = `<div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="font-size:11.5px;color:var(--text-muted);text-transform:uppercase;font-weight:600;">Goal Sentence</div>
+          <div style="font-size:16px;font-weight:700;margin-top:2px;">"${esc(auto.sentence)}"</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="pill mono">merge: ${esc(auto.merge || "merge")}</span>
+          <span class="pill mono">checkpoint after: ${auto.no_checkpoint ? "off" : (auto.checkpoint_after || 1)}</span>
+          <span class="pill ${auto.approved ? "pill-green" : ""}">${auto.approved ? "Checkpoint Approved" : "Awaiting Approval"}</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+          <span>Progress: <strong>${merged} of ${total}</strong> planned issues merged</span>
+          <span class="mono">${pct}%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+
+      ${auto.checkpoint_due ? `<div class="issue-card" style="border-color:var(--amber);background:var(--amber-bg)">
+        <div style="font-weight:700;color:var(--amber)">Checkpoint reached — waiting for operator approval</div>
+        <div style="font-size:12.5px">Review the merged PRs below, then run <code class="mono">amf auto --continue</code> in your terminal to approve and merge the remaining ${auto.remaining_count} issue(s), or <code class="mono">amf auto --abort</code> to stop.</div>
+      </div>` : ""}
+
+      <div class="run-issues-grid">
+        ${(auto.issues || []).map((is, idx) => `<div class="issue-card">
+          <div class="issue-card-top">
+            <span class="issue-num">${is.number ? "#" + is.number : "Step " + (idx + 1)}</span>
+            <span class="pill ${statusPillClass(is.status)}">${esc(is.status || "pending")}</span>
+          </div>
+          <div class="issue-title">${esc(is.title)}</div>
+          <div style="font-size:12px;color:var(--text-muted)">${esc(is.scope)}</div>
+          ${(is.acceptance_criteria || []).length > 0 ? `<ul style="margin:4px 0 0 18px;padding:0;font-size:12px;color:var(--text-muted)">
+            ${is.acceptance_criteria.map(ac => `<li>${esc(ac)}</li>`).join("")}
+          </ul>` : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+            ${is.url ? `<a class="pill mono" href="${esc(is.url)}" target="_blank" rel="noopener">Issue #${is.number}</a>` : ""}
+            ${is.pr ? `<a class="pill pill-blue mono" href="${esc(is.pr)}" target="_blank" rel="noopener">PR ${is.pr_number ? "#" + is.pr_number : ""}</a>` : ""}
+            ${is.commit ? `<span class="pill mono">${esc(is.commit.slice(0, 7))}</span>` : ""}
+            ${is.agent ? `<span class="pill pill-purple mono">${esc(is.agent)}</span>` : ""}
+          </div>
+          ${is.error ? `<div style="color:var(--red);font-family:var(--font-mono);font-size:11.5px">${esc(is.error)}</div>` : ""}
+        </div>`).join("")}
+      </div>
+    </div>`;
+    body.innerHTML = html;
+  }
+
+  // PIPELINE & CHECKOUT TAB
+  function renderPipelineAndCheckout() {
+    const p = (state && state.pipeline) || {};
+    let pHTML = `<div style="display:flex;flex-direction:column;gap:12px;">`;
+    if (p.error) {
+      pHTML += `<div class="issue-card" style="border-color:var(--red);color:var(--red)">Pipeline error in AGENTS.md: ${esc(p.error)}</div>`;
+    }
+    if (p.declared && p.stages && p.stages.length > 0) {
+      pHTML += `<div style="display:flex;align-items:center;gap:8px;">
+        <span class="pill pill-green">Declarative Pipeline Active (AGENTS.md)</span>
+      </div>
+      <table class="events-table">
+        <thead><tr><th>Stage</th><th>Agent</th><th>Model</th><th>Skill</th></tr></thead>
+        <tbody>
+          ${p.stages.map(s => `<tr>
+            <td class="mono" style="font-weight:700">${esc(s.name)}</td>
+            <td><span class="pill pill-purple mono">${esc(s.agent)}</span></td>
+            <td class="mono">${esc(s.model || "default")}</td>
+            <td class="mono" style="font-size:11px;word-break:break-all">${s.skill ? `<a href="${esc(s.skill)}" target="_blank" rel="noopener">${esc(s.skill)}</a>` : "-"}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    } else {
+      pHTML += `<div style="display:flex;align-items:center;gap:8px;">
+        <span class="pill pill-blue">Single-Agent Mode (No ## amf table in AGENTS.md)</span>
+      </div>
+      <div class="issue-card">
+        <div><strong>Primary Agent:</strong> <code class="mono">${esc(p.primary_agent || "codex")}</code></div>
+        <div><strong>Secondary (Fallback) Agent:</strong> <code class="mono">${esc(p.secondary_agent || "claudecode")}</code></div>
+        <div><strong>OpenCode Model:</strong> <code class="mono">${esc(p.opencode_model || "opencode/big-pickle")}</code></div>
+      </div>`;
+    }
+
+    pHTML += `<div class="issue-card">
+      <div><strong>Pre-PR Review Gate (AMF_REVIEW_GATE):</strong> <span class="pill ${p.review_gate ? "pill-green" : ""}">${p.review_gate ? "on" : "off"}</span></div>
+      ${p.review_command ? `<div><strong>Review Command:</strong> <code class="mono">${esc(p.review_command)}</code></div>` : ""}
+      <div><strong>Structured PR Sections (AMF_PR_SECTIONS):</strong> <span class="pill ${p.pr_sections ? "pill-green" : ""}">${p.pr_sections ? "on" : "off"}</span></div>
+    </div></div>`;
+    $("pipelinePanelBody").innerHTML = pHTML;
+
+    const mem = (state && state.memory) || {};
+    const wts = (state && state.worktrees) || [];
+    let cHTML = `<div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="issue-card">
+        <div><strong>Checkout Root:</strong> <code class="mono">${esc(state.root || "")}</code></div>
+        <div><strong>Repository:</strong> <code class="mono">${esc(state.repo || "unconfigured")}</code></div>
+        ${state.branch ? `<div><strong>Current Branch:</strong> <code class="mono">${esc(state.branch)}</code></div>` : ""}
+      </div>
+      <div class="issue-card">
+        <div style="font-weight:600">Repo Memory (${esc(mem.backend || "sqlite")})</div>
+        <div style="font-size:12px;color:var(--text-muted)">Key: <code class="mono">${esc(mem.key || "-")}</code></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <span class="pill mono">${mem.issue_count || 0} issues</span>
+          <span class="pill mono">${mem.pr_count || 0} PRs</span>
+          <span class="pill mono">${mem.run_count || 0} runs</span>
+          ${mem.sync_cursor ? `<span class="pill mono">synced: ${esc(fmtRelative(mem.sync_cursor))}</span>` : ""}
+        </div>
+      </div>
+      <div class="issue-card">
+        <div style="font-weight:600">Active Worktrees (.amf/worktrees): ${wts.length}</div>
+        ${wts.length === 0
+          ? `<div style="font-size:12px;color:var(--text-muted)">No active worktrees on disk.</div>`
+          : wts.map(w => `<div class="mono" style="font-size:12px">• ${esc(w.name)} <span style="color:var(--text-muted)">(${esc(fmtRelative(w.updated_at))})</span></div>`).join("")}
+      </div>
+    </div>`;
+    $("checkoutPanelBody").innerHTML = cHTML;
+  }
+
+  // Connect SSE stream with automatic fallback polling
+  function connectStream() {
+    if (!window.EventSource) {
+      setInterval(fetchState, 2000);
+      return;
+    }
+    const es = new EventSource("/api/stream");
+    es.addEventListener("state", (e) => {
+      $("streamPill").className = "pill pill-green";
+      $("streamText").textContent = "LIVE";
+      try {
+        const data = JSON.parse(e.data);
+        applyState(data);
+      } catch (err) {}
+    });
+    es.onerror = () => {
+      $("streamPill").className = "pill pill-amber";
+      $("streamText").textContent = "RECONNECTING";
+    };
+  }
+
+  fetchState();
+  connectStream();
+  setInterval(() => {
+    if (selectedLogFile) pollSelectedLog();
+  }, 1500);
+})();
+</script>
+</body>
+</html>

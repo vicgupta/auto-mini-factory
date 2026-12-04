@@ -85,7 +85,7 @@ func extractOutputFlags(args []string, o *outputOptions) ([]string, error) {
 // parsing them. TestGlobalFlagValueMetadata checks it against command help.
 var requiredFlagValues = strings.Fields(`add agent agent-timeout body checkpoint-after
 client-id clone-dir color comment commit dir env-file eval-rounds exclude-label file host interval
-issue label limit log-file log-level manifest max-issues memory-backend memory-dir plan remove
+issue label limit listen log-file log-level manifest max-issues memory-backend memory-dir plan remove
 release scopes search stale-timeout state timeout version`)
 
 func flagNeedsValue(name, command, subcommand string) bool {

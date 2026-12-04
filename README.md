@@ -170,6 +170,7 @@ amf memory similar 42       # past issues, PRs and runs like issue 42
 amf memory similar "flaky login test" --json
 amf memory show 42          # issue 42's PRs and every run
 amf watch --memory-backend markdown --memory-dir ~/amf-notes  # keep memory as Markdown files elsewhere
+amf ui                      # live web dashboard on http://127.0.0.1:8080
 ```
 
 A leftover `amf/issue-N` branch whose work is already merged into the default

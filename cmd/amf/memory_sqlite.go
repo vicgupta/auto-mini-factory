@@ -303,3 +303,62 @@ WHERE memory_fts MATCH ? AND repo = ? ORDER BY bm25(memory_fts, 2.0, 1.0) LIMIT 
 	}
 	return hits, nil
 }
+
+func (s *sqliteStore) snapshot() (*memSnapshot, error) {
+	snap := newSnapshot(s.key)
+	snap.Cursor, _ = s.SyncCursor()
+	rows, err := s.db.Query(`SELECT number, title, body, state, labels, author, created_at, updated_at, closed_at FROM issues WHERE repo = ?`, s.key)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		is := MemIssue{Repo: s.key}
+		var labels string
+		if err := rows.Scan(&is.Number, &is.Title, &is.Body, &is.State, &labels, &is.Author, &is.CreatedAt, &is.UpdatedAt, &is.ClosedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		json.Unmarshal([]byte(labels), &is.Labels)
+		snap.Issues[is.Number] = is
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	rows, err = s.db.Query(`SELECT number, title, body, state, merged, merged_at, head_branch, issue_number, updated_at FROM pull_requests WHERE repo = ?`, s.key)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		pr := MemPR{Repo: s.key}
+		if err := rows.Scan(&pr.Number, &pr.Title, &pr.Body, &pr.State, &pr.Merged, &pr.MergedAt, &pr.HeadBranch, &pr.Issue, &pr.UpdatedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		snap.PRs[pr.Number] = pr
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+
+	rows, err = s.db.Query(`SELECT id, issue_number, pr_number, command, started_at, finished_at, outcome, agents, exit_codes, error, log_tail, summary FROM runs WHERE repo = ?`, s.key)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		r := MemRun{Repo: s.key}
+		var agents, codes string
+		if err := rows.Scan(&r.ID, &r.Issue, &r.PR, &r.Command, &r.StartedAt, &r.FinishedAt, &r.Outcome, &agents, &codes, &r.Error, &r.LogTail, &r.Summary); err != nil {
+			return nil, err
+		}
+		json.Unmarshal([]byte(agents), &r.Agents)
+		json.Unmarshal([]byte(codes), &r.ExitCodes)
+		snap.Runs[r.ID] = r
+	}
+	return snap, rows.Err()
+}

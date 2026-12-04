@@ -26,6 +26,7 @@ For every `--json` command and its schema, see the [JSON output index](JSON.md).
 | `amf memory` | the repo's memory of issues, PRs and runs: sync, similar, show |
 | `amf pipeline` | check the plan/code/eval pipeline in this checkout's `AGENTS.md` |
 | `amf doctor` | check the setup here, changing nothing |
+| `amf ui` | live web dashboard for active and past runs |
 | `amf update` | replace this amf binary with the latest (or given) release |
 | `amf completion` | print a shell completion script for bash, zsh or fish |
 | `amf man` | generate a man page from amf's help text |
@@ -962,6 +963,23 @@ counts and log path depend on the run.
 `amf help issue help` and `amf help pr help` print their group's command
 list, just like `amf issue help` and `amf pr help`; they take no flags.
 
+### amf ui
+
+```text
+amf ui [--listen addr] [--memory-backend backend] [--memory-dir dir]
+```
+
+Starts a local read-only web dashboard for live monitoring of active and past
+`amf` runs, agent logs, pipeline artifacts, `amf auto` plans and repo memory.
+Prints the bound `http://<host>:<port>` URL to stdout and serves until
+interrupted (`SIGINT` or `SIGTERM`).
+
+- `-l, --listen <addr>` — HTTP listen address (default `127.0.0.1:8080`; use `127.0.0.1:0` to pick a free port).
+- `-b, --memory-backend <backend>` — repo memory backend to read: `sqlite` (default), `markdown` or `logfiles`.
+- `-p, --memory-dir <dir>` — folder holding `amf-memory` (default: the current directory).
+
+The server is strictly read-only (`GET` and `HEAD` only): it reads `<checkout>/.amf/` (`watch.lock`, `worktrees/`, `runs/<run_id>/events.jsonl` and `summary.json`, `runs/issue-<N>/plan.md` and `eval-<K>.md`, `logs/*.log` and `*.partial.md`, `auto/state.json`), `AGENTS.md`, and any existing repo memory store without creating files, taking `.amf/watch.lock` or contacting GitHub.
+
 ## Flag conventions
 
 Every flag has a long form, `--full-word` in kebab-case, and a one-letter
@@ -981,7 +999,7 @@ Durations are Go durations: `30s`, `5m`, `1h30m`, `2h`.
 | `-a` | `--agent` | run, watch, auto |
 | `-A` | `--abort` | auto |
 | `-b` | `--body` | issue create, pr comment |
-| `-b` | `--memory-backend` | run, watch, auto, memory |
+| `-b` | `--memory-backend` | run, watch, auto, memory, ui |
 | `-B` | `--no-browser` | auth login |
 | `-c` | `--check` | update |
 | `-c` | `--comment` | issue close, pr close |
@@ -1005,6 +1023,7 @@ Durations are Go durations: `30s`, `5m`, `1h30m`, `2h`.
 | `-i` | `--issue` | pr list |
 | `-j` | `--json` | issue list, issue view, pr list, pr sweep, pr view, tag list, tag view, release list, release view, release latest, memory |
 | `-l` | `--label` | issue create, issue list, issue label, issue unlabel, watch |
+| `-l` | `--listen` | ui |
 | `-L` | `--limit` | issue list, pr list, tag list, release list, memory |
 | `-m` | `--merge` | run, watch, auto, pr sweep |
 | `-M` | `--manifest` | release create, release stage, release publish |
@@ -1015,7 +1034,7 @@ Durations are Go durations: `30s`, `5m`, `1h30m`, `2h`.
 | `-N` | `--no-label` | issue create |
 | `-o` | `--scopes` | auth login |
 | `-O` | `--color` | every command |
-| `-p` | `--memory-dir` | run, watch, auto, memory |
+| `-p` | `--memory-dir` | run, watch, auto, memory, ui |
 | `-p` | `--plan` | release create, release stage, release publish |
 | `-P` | `--checkpoint-after` | auto |
 | `-P` | `--part` | run |

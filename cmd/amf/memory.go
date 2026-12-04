@@ -220,6 +220,65 @@ func openMemory(mo memoryOptions, key string) (MemoryStore, error) {
 	return openSQLiteStore(filepath.Join(dir, "memory.db"), key)
 }
 
+// readMemorySnapshot reads the repo's memory store under mo's directory without
+// creating any directory or file on disk. When no store exists yet, it returns
+// nil, nil.
+func readMemorySnapshot(mo memoryOptions, key string) (*memSnapshot, error) {
+	if err := mo.check(); err != nil {
+		return nil, err
+	}
+	base, err := mo.baseDir()
+	if err != nil {
+		return nil, err
+	}
+	dir := keyPath(base, key)
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return nil, nil
+	}
+	switch mo.Backend {
+	case backendMarkdown:
+		if _, err := os.Stat(filepath.Join(dir, "index.json")); err != nil {
+			if _, err2 := os.Stat(filepath.Join(dir, "index.md")); err2 != nil {
+				return nil, nil
+			}
+		}
+		s, err := openMarkdownStore(dir, key)
+		if err != nil {
+			return nil, err
+		}
+		defer s.Close()
+		return s.(*fileStore).snap, nil
+	case backendLogfiles:
+		found := false
+		for _, name := range logFiles {
+			if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, nil
+		}
+		s, err := openLogStore(dir, key)
+		if err != nil {
+			return nil, err
+		}
+		defer s.Close()
+		return s.(*fileStore).snap, nil
+	default:
+		dbPath := filepath.Join(dir, "memory.db")
+		if _, err := os.Stat(dbPath); err != nil {
+			return nil, nil
+		}
+		s, err := openSQLiteStore(dbPath, key)
+		if err != nil {
+			return nil, err
+		}
+		defer s.Close()
+		return s.(*sqliteStore).snapshot()
+	}
+}
+
 // errRepoMismatch is a store that belongs to another repo.
 func errRepoMismatch(path, have, want string) error {
 	return fmt.Errorf("memory at %s belongs to %s, not %s; refusing to mix repos", path, have, want)

@@ -148,6 +148,8 @@ func completionCommandFlagSet(key string) *flag.FlagSet {
 		addPipelineFlags(fs)
 	case "doctor":
 		addDoctorFlags(fs)
+	case "ui":
+		addUIFlags(fs)
 	case "update":
 		addUpdateFlags(fs)
 	}

@@ -28,6 +28,7 @@ Commands:
   memory     the repo's memory of issues, PRs and runs: sync, similar, show
   pipeline   check the plan/code/eval pipeline in this checkout's AGENTS.md
   doctor     check the setup here, changing nothing
+  ui         live web dashboard for active and past runs
   update     replace this amf binary with the latest (or given) release
   completion  print a shell completion script for bash, zsh or fish
   man        generate a man page from amf's help text
@@ -337,7 +338,7 @@ See also: amf help init, amf help doctor, amf help auth, amf help agents
 // the agents, env, flags and output topics.
 var helpTopics = map[string]string{
 	"issue": issueUsage, "auth": authUsage, "pr": prUsage, "tag": tagUsage, "release": releaseUsage, "list": listHelp, "run": runHelp, "watch": watchHelp, "auto": autoHelp, "memory": memoryUsage,
-	"init": initHelp, "pipeline": pipelineHelp, "doctor": doctorHelp, "update": updateHelp,
+	"init": initHelp, "pipeline": pipelineHelp, "doctor": doctorHelp, "ui": uiHelp, "update": updateHelp,
 	"version": versionHelp, "man": manHelp, "help": helpHelp, "agents": agentsHelp, "env": envHelp, "flags": flagsHelp,
 	"output": outputHelp, "completion": completionHelp,
 }
@@ -416,7 +417,7 @@ var helpSubcommands = map[string][]string{
 // arguments that run it, so amf help run prints what amf run --help does.
 var helpArgs = map[string][]string{
 	"init": {"init"}, "run": {"run"}, "watch": {"watch"}, "auto": {"auto"}, "list": {"issue", "list"},
-	"pipeline": {"pipeline"}, "doctor": {"doctor"}, "update": {"update"}, "man": {"man"}, "version": {"version"},
+	"pipeline": {"pipeline"}, "doctor": {"doctor"}, "ui": {"ui"}, "update": {"update"}, "man": {"man"}, "version": {"version"},
 	"completion":   {"completion"},
 	"issue create": {"issue", "create"}, "issue list": {"issue", "list"}, "issue label": {"issue", "label"}, "issue unlabel": {"issue", "unlabel"}, "issue run": {"run"}, "issue watch": {"watch"},
 	"issue close": {"issue", "close"}, "issue reopen": {"issue", "reopen"}, "issue view": {"issue", "view"},

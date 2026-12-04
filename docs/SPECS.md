@@ -101,6 +101,7 @@ on amf's output. Users can opt into paging with `amf pr diff 42 | less` or
 | `amf watch [--agent A] [--interval 10m] [--label amf:ready] [--exclude-label L]... [--agent-timeout 60m] [--eval-rounds 2] [--draft] [--merge[=squash\|rebase]] [--log-level L] [--log-file P]` | Polls open issues with the label (every page), oldest first by issue number (GitHub's `created_at` can tie for issues opened in the same second), and processes them one at a time until interrupted, skipping any issue that has one of the `--exclude-label` labels. `-h` and `--help`, including in the `amf issue watch` form, print the existing watch help and flags to stderr, leave stdout empty, and exit 0 before reading configuration, resolving a checkout, contacting GitHub or starting a runner. Unknown flags and missing flag values remain usage errors (exit 2); help follows normal argument parsing, so an unknown flag before `--help` remains an error. |
 | `amf pipeline [--fetch]` | Checks the pipeline in `AGENTS.md` of the enclosing checkout, as it is on disk. See below. |
 | `amf doctor [--fix-labels]` | Checks the whole setup, one line per check, changing nothing unless `--fix-labels` is given. See below. |
+| `amf ui [--listen addr] [--memory-backend backend] [--memory-dir dir]` | Starts a local read-only web dashboard for live monitoring of `.amf/` runs, logs, pipeline artifacts, `amf auto` plans and repo memory. Prints the server URL (`http://127.0.0.1:8080` by default) to stdout and serves until interrupted. Never contacts GitHub, modifies files or takes `.amf/watch.lock`. `-h` and `--help` exit 0. |
 | `amf update [--version vX.Y.Z] [--check]` | Replaces the running binary with the latest release, or with the given one, which can be a downgrade; surrounding whitespace on `--version` is trimmed. Needs no `.env`. See below. |
 | `amf completion <bash\|zsh\|fish>` | Prints a self-contained script for the selected shell to stdout, with no configuration or GitHub access. Scripts complete visible commands, nested subcommands, help topics, shell names, and command-specific long and short flags, including the global flags (--quiet, --color and the path flags); all flags come from the same FlagSets as help and parsing, so adding a flag needs no completion change. Required flag values are skipped when finding the command; `--` stops command and flag suggestions. Scripts never invoke amf or GitHub during completion. Source Bash output in `.bashrc`, Zsh output after `compinit` in `.zshrc`, or pipe Fish output to `source` in `config.fish`; saved scripts must be regenerated after an upgrade to include new commands and flags. Missing or unsupported shells and extra positional arguments print usage to stderr, leave stdout empty and exit 2. `-h` and `--help` print help to stderr and exit 0; `amf help completion` prints the same help to stdout. A script write failure exits 1. |
 | `amf version` | Prints `amf <version>`: the release tag, or the module version for `go install`. `amf --version` is the same. |
@@ -938,6 +939,29 @@ changes anything (issue labels, below). The checks, in order:
 Checks that need GitHub, the repo or a checkout are `skip` without them.
 Claude's and Codex's own logins aren't checked: their CLIs can't report them
 reliably.
+
+### `amf ui`
+
+`amf ui [--listen addr] [--memory-backend backend] [--memory-dir dir]` starts a
+local read-only HTTP server serving an embedded live-monitoring dashboard and
+JSON/SSE endpoints (`/`, `/api/state`, `/api/runs`, `/api/issues`, `/api/logs`,
+`/api/stream`).
+
+- `-l, --listen <addr>` defaults to `127.0.0.1:8080`; an empty or whitespace-only
+  address fails before binding. `127.0.0.1:0` binds an ephemeral port.
+- `-b, --memory-backend` and `-p, --memory-dir` select the repo memory store to
+  inspect, validated like `amf memory`.
+- Resolves the monitored checkout without cloning: `--clone-dir` when set, else
+  the enclosing git checkout, else `./<repo name>` when `GITHUB_REPO` is set and
+  that directory exists, else the current directory. Needs no `GITHUB_TOKEN` or
+  GitHub access.
+- Prints the bound `http://<host>:<port>` URL to stdout (and a progress line to
+  stderr unless `--quiet`), then serves `GET` and `HEAD` requests until
+  `SIGINT`/`SIGTERM`, shutting down cleanly with exit status 0. Non-read HTTP
+  methods are rejected with `405 Method Not Allowed`, and log/run lookups are
+  restricted to single-segment filenames inside `.amf/logs/` and `.amf/runs/`.
+  It never creates or modifies files, never creates a memory store that does
+  not already exist on disk, and never acquires `.amf/watch.lock`.
 
 ## Repo memory
 

@@ -349,6 +349,7 @@ var helpSeeAlso = map[string][]string{
 	"list":            {"issue", "issue label", "run"},
 	"pipeline":        {"agents", "run", "env"},
 	"doctor":          {"init", "env", "auth"},
+	"ui":              {"watch", "run", "auto", "memory"},
 	"update":          {"version"},
 	"version":         {"update"},
 	"completion":      {"help", "flags"},
@@ -401,6 +402,7 @@ var helpExamples = map[string]string{
 	"memory show":    "  amf memory show 42 --json\n",
 	"init":           "  amf init\n",
 	"doctor":         "  amf doctor\n  amf doctor --dir ~/work\n  amf doctor --fix-labels\n",
+	"ui":             "  amf ui\n  amf ui --listen 127.0.0.1:9090\n",
 	"version":        "  amf version\n",
 	"issue label":    "  amf issue label 42 amf:ready bug\n  amf issue label 42 --remove amf:failed --add amf:ready\n  amf issue label --state open --unlabeled amf:ready\n",
 	"issue unlabel":  "  amf issue unlabel 42 amf:ready bug\n  amf issue unlabel --state closed --label amf:ready amf:ready\n",
@@ -476,7 +478,7 @@ command has two flags with the same letter.
   -a  --agent            run, watch, auto
   -A  --abort            auto
   -b  --body             issue create, pr comment
-  -b  --memory-backend   run, watch, auto, memory
+  -b  --memory-backend   run, watch, auto, memory, ui
   -B  --no-browser       auth login
   -c  --check            update
   -c  --comment          issue close, pr close
@@ -499,6 +501,7 @@ command has two flags with the same letter.
   -i  --issue            pr list
   -j  --json             issue/pr list, issue/pr view, pr sweep, memory
   -l  --label            issue create/list/label/unlabel, watch
+  -l  --listen           ui
   -L  --limit            issue list, pr list, memory
   -m  --merge            run, watch, auto, pr sweep
   -M  --max-issues       auto
@@ -508,7 +511,7 @@ command has two flags with the same letter.
   -N  --no-label         issue create
   -o  --scopes           auth login
   -O  --color            every command
-  -p  --memory-dir       run, watch, auto, memory
+  -p  --memory-dir       run, watch, auto, memory, ui
   -P  --checkpoint-after auto
   -P  --part             run
   -q  --quiet            every command

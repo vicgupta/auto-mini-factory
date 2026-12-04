@@ -27,7 +27,7 @@ var helpCommands = [][]string{
 	{"release", "list"}, {"release", "view"}, {"release", "latest"},
 	{"release", "create"}, {"release", "stage"}, {"release", "publish"},
 	{"memory", "sync"}, {"memory", "similar"}, {"memory", "show"},
-	{"pipeline"}, {"doctor"}, {"update"}, {"completion"}, {"man"}, {"version"},
+	{"pipeline"}, {"doctor"}, {"ui"}, {"update"}, {"completion"}, {"man"}, {"version"},
 }
 
 type helpFlag struct{ short, long, line string }

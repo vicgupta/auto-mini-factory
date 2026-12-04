@@ -137,6 +137,8 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return cmdPipeline(ctx, rest, stdout, stderr)
 	case "doctor":
 		return cmdDoctor(ctx, rest, stdout, stderr)
+	case "ui":
+		return cmdUI(ctx, rest, stdout, stderr)
 	case "update", "--update", "-u":
 		// --update and -u are compatibility aliases of amf update
 		// (like amf --version for version). Root -u is free: pr merge's
@@ -816,7 +818,7 @@ func isTerminal(r io.Reader) bool {
 	return err == nil && st.Mode()&os.ModeCharDevice != 0
 }
 
-var topCommands = []string{"init", "auth", "issue", "pr", "tag", "release", "run", "watch", "auto", "memory", "pipeline", "doctor", "update", "completion", "man", "version", "help"}
+var topCommands = []string{"init", "auth", "issue", "pr", "tag", "release", "run", "watch", "auto", "memory", "pipeline", "doctor", "ui", "update", "completion", "man", "version", "help"}
 
 // suggestCommand returns the command closest to a mistyped one, or "" when
 // nothing is close enough to be a likely typo.

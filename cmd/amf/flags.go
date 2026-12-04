@@ -56,6 +56,7 @@ var shortFlags = map[string]string{
 	"json":             "j",
 	"label":            "l",
 	"limit":            "L",
+	"listen":           "l",
 	"log-file":         "W",
 	"log-level":        "v",
 	"manifest":         "M",
@@ -196,7 +197,7 @@ var placeholders = map[string]string{
 	"color": "mode",
 	"agent": "name", "label": "name", "exclude-label": "name", "log-level": "level", "log-file": "path",
 	"state": "state", "search": "text", "comment": "text", "version": "tag", "stale-timeout": "duration",
-	"memory-backend": "backend", "memory-dir": "dir",
+	"memory-backend": "backend", "memory-dir": "dir", "listen": "addr",
 }
 
 // prettyDefault drops a duration's zero tail: 1h0m0s is 1h, 1m0s is 1m.
